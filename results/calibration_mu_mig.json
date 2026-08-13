@@ -1,0 +1,56 @@
+{
+  "per_density": {
+    "50": {
+      "mid": 0.406
+    },
+    "100": {
+      "mid": 1.021
+    },
+    "150": {
+      "mid": 1.764
+    }
+  },
+  "raw_runs": [
+    {
+      "density": 50,
+      "speed_label": "mid",
+      "seed": 0,
+      "migration_events": 211
+    },
+    {
+      "density": 50,
+      "speed_label": "mid",
+      "seed": 1,
+      "migration_events": 195
+    },
+    {
+      "density": 100,
+      "speed_label": "mid",
+      "seed": 0,
+      "migration_events": 504
+    },
+    {
+      "density": 100,
+      "speed_label": "mid",
+      "seed": 1,
+      "migration_events": 517
+    },
+    {
+      "density": 150,
+      "speed_label": "mid",
+      "seed": 0,
+      "migration_events": 912
+    },
+    {
+      "density": 150,
+      "speed_label": "mid",
+      "seed": 1,
+      "migration_events": 852
+    }
+  ],
+  "fit": {
+    "MIG_INTENSITY": 1.0240939701996108,
+    "exponent": 1.3364075483626943,
+    "fit_speed_label": "mid"
+  }
+}

@@ -1,0 +1,4 @@
+Density (vehicles),Predicted tau*,Cost at tau*,Margin vs. next-best
+50,5,0.1417,0.012
+100,3,0.2334,0.0146
+150,2,0.3171,0.0125
