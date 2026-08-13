@@ -1,0 +1,22 @@
+# Python package dependencies for sdn_vanet.
+# Install with: pip install -r requirements.txt
+#
+# NOT covered here (must be installed separately, see README):
+#   - SUMO (provides the `traci` Python module via SUMO_HOME/tools, and the
+#     `sumo`/`sumo-gui` binaries)
+#   - Mininet-WiFi (provides `mininet` and `mn_wifi`, installed via its own
+#     install.sh script, not pip)
+#   - Ryu (listed below, but commonly needs a pinned eventlet version — see
+#     README troubleshooting notes)
+
+torch>=2.0
+numpy>=1.23
+pandas>=1.5
+matplotlib>=3.6
+scikit-learn>=1.2
+xgboost>=1.7
+joblib>=1.2
+
+# SDN controller framework (see README for the eventlet version note)
+ryu>=4.34
+eventlet==0.30.2
