@@ -56,21 +56,119 @@ sdn_vanet/
 
 ## Requirements
 
-This project depends on SUMO, Mininet-WiFi, and Ryu, which must be installed separately
-(see their respective installation guides). Python package dependencies are not yet pinned in
-a `requirements.txt` — see the imports at the top of `main.py` and `config.py` for the core
-libraries used (e.g. PyTorch, pandas, matplotlib, XGBoost).
+This project needs two kinds of dependencies: Python packages (pip-installable) and three
+external simulators/frameworks that are **not** distributed via pip and must be installed
+separately.
+
+### 1. Python packages
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+`requirements.txt` covers PyTorch, pandas, matplotlib, scikit-learn, XGBoost, joblib, and
+Ryu. It does **not** cover `traci`/`mininet`/`mn_wifi` — those come from the system-level
+installs below.
+
+### 2. SUMO (vehicular mobility)
+
+Install via your OS package manager or from source — see
+https://sumo.dlr.de/docs/Installing/index.html. After installing, set `SUMO_HOME` and add
+its `tools/` directory to `PYTHONPATH` so `import traci` works:
+
+```bash
+export SUMO_HOME=/usr/share/sumo   # adjust to your install path
+export PYTHONPATH="$SUMO_HOME/tools:$PYTHONPATH"
+```
+
+Add both lines to your `~/.bashrc` so they persist across terminal sessions.
+
+### 3. Mininet-WiFi (wireless network emulation)
+
+Must be installed from source via its own installer (not pip):
+
+```bash
+git clone https://github.com/intrig-unicamp/mininet-wifi
+cd mininet-wifi
+sudo util/install.sh -Wlnfv
+```
+
+This installs the `mininet` and `mn_wifi` Python modules system-wide (used by
+`simulation/network_builder.py`).
+
+### 4. Ryu (SDN controller)
+
+Installed via `requirements.txt` above. **Known issue**: newer versions of `eventlet`
+break Ryu's monkey-patching and cause `ryu-manager` to crash with a `RecursionError` on
+startup — this is a widely reported compatibility issue between Ryu and `eventlet`, not
+specific to this project, which is why `requirements.txt` pins `eventlet==0.30.2`. If you
+still hit this error, downgrading eventlet further (e.g. `pip install eventlet==0.30.2
+--force-reinstall`) is the usual fix.
 
 ## Running a simulation
 
+There are two independent phases: **training** the RL agents (fast, no SUMO/Mininet-WiFi/Ryu
+needed) and **evaluating** them in the full closed-loop simulation (`main.py`, which does need
+all three running).
+
+### Phase 1 — Train the RL agents
+
+`train_dqn.py`, `train_ddqn.py`, `train_crddqn.py`, and `train_xgb.py` train against the
+fast synthetic environment (`env/sdn_env.py`) directly in Python — no SUMO, Mininet-WiFi, or
+Ryu required for this phase.
+
 ```bash
-python main.py
+cd sdn_vanet
+python3 train_dqn.py        # DQN baseline
+python3 train_crddqn.py     # CR-DDQN (proposed method)
+python3 train_xgb.py        # XGBoost baseline
 ```
 
-Training scripts can be run independently, e.g.:
+For a full multi-seed training run (used for the thesis's checkpoint-selection audit):
 
 ```bash
-python train_crddqn.py
+python3 -m utils.multi_seed --seeds 10 --agents dqn,crddqn
+```
+
+Trained checkpoints are written to `models/`.
+
+### Phase 2 — Start the Ryu SDN controllers
+
+`main.py` connects to **two already-running** Ryu controller instances via
+`RemoteController` (see `simulation/network_builder.py`) — it does not launch Ryu itself.
+Open two separate terminals and start one controller instance per port:
+
+```bash
+# Terminal 1 — controller c1
+ryu-manager --ofp-tcp-listen-port 6633 ryu.app.simple_switch_13
+
+# Terminal 2 — controller c2
+ryu-manager --ofp-tcp-listen-port 6634 ryu.app.simple_switch_13
+```
+
+Leave both running in the background for the entire duration of Phase 3.
+
+### Phase 3 — Run the full closed-loop evaluation
+
+With both Ryu controllers running, and `SUMO_HOME`/`PYTHONPATH` set as in the Requirements
+section, run the main simulation in a **third terminal**. Mininet-WiFi needs root privileges
+to create virtual network interfaces, so this must be run with `sudo` (use `sudo -E` to
+preserve your Python virtualenv/PATH):
+
+```bash
+cd sdn_vanet
+sudo -E python3 main.py
+```
+
+This evaluates all four methods (Single-τ, XGBoost, DQN, CR-DDQN) across the six configured
+vehicle-density/mobility scenarios and writes fresh CSV logs and figures to `results/`.
+
+After a run, clean up any leftover Mininet state before the next one:
+
+```bash
+sudo mn -c
 ```
 
 ## Status
