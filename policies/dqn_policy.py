@@ -79,9 +79,7 @@ class DQNPolicy:
         # SDNVANETEnv._get_state() and DDQNPolicy/XGBPolicy. Recalibrated
         # 2026-07-08 (speed term dropped, exponent 2->0.7) -- see
         # config.py's MIG_INTENSITY comment.
-        mu_mig_est = MIG_INTENSITY * (
-            (vehicle_count / 100.0) ** MIG_EXPONENT
-        )
+        mu_mig_est = mu_mig_model(vehicle_count, avg_speed)  # [v2]
 
         raw = np.array([
             vehicle_count,           # [0] vehicle density

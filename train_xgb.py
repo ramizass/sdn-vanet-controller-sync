@@ -66,7 +66,7 @@ def compute_optimal_tau_analytical(density, avg_speed):
     Closed-form optimal tau (reference only, not used for XGB labels).
     Requires direct access to MIG_INTENSITY, KAPPA, P0, ALPHA, BETA.
     """
-    mu_mig = MIG_INTENSITY * ((density / 100.0) ** MIG_EXPONENT)  # recalibrated 2026-07-08
+    mu_mig = mu_mig_model(density, avg_speed)  # [v2] density and measured speed
     mu_mig = max(mu_mig, 1e-9)
     min_cost, best_tau = float('inf'), ACTION_SPACE[0]
     for tau in ACTION_SPACE:
@@ -110,7 +110,7 @@ def compute_empirical_optimal_tau(density, avg_speed, risk_lambda=1.0):
     a claim that risk_lambda=1.0 was an unfair choice for the headline
     XGBoost baseline; the headline comparison stays at risk_lambda=1.0.
     """
-    mu_mig = MIG_INTENSITY * ((density / 100.0) ** MIG_EXPONENT)  # recalibrated 2026-07-08
+    mu_mig = mu_mig_model(density, avg_speed)  # [v2] density and measured speed
 
     best_tau, best_avg_cost = ACTION_SPACE[0], float('inf')
 

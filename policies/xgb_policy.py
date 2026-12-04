@@ -23,7 +23,7 @@ import numpy as np
 import joblib
 
 from config import (ACTION_SPACE, TAU_PLACEMENT, MAX_STEPS, SPEED_MAX_TRAIN,
-                    MIG_INTENSITY, MIG_EXPONENT, MU_MIG_MAX, MIGRATION_COUNT_MAX)
+                    MIG_INTENSITY, MIG_EXPONENT, MU_MIG_MAX, mu_mig_model, MIGRATION_COUNT_MAX)
 
 _MAX_INTERVAL = float(max(ACTION_SPACE))
 _MODEL_PATH   = os.path.join(
@@ -67,9 +67,7 @@ class XGBPolicy:
         # Feature [5]: migration pressure mu_mig, identical to sdn_env._get_state()
         # and DQNPolicy/DDQNPolicy. Recalibrated 2026-07-08 (speed term
         # dropped, exponent 2->0.7) -- see config.py's MIG_INTENSITY comment.
-        mu_mig_est = MIG_INTENSITY * (
-            (vehicle_count / 100.0) ** MIG_EXPONENT
-        )
+        mu_mig_est = mu_mig_model(vehicle_count, avg_speed)  # [v2]
 
         norm = np.array([
             vehicle_count         / 150.0,

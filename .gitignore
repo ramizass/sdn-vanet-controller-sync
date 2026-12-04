@@ -1,0 +1,20 @@
+# Python bytecode & cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Logs
+*.log
+
+# OS junk files
+.DS_Store
+Thumbs.db
+
+# Trained model checkpoints (opsional — hapus baris ini kalau mau ikut di-upload)
+# models/*.pth
+# models/*.pkl
+
+# Editor/IDE
+.vscode/
+.idea/

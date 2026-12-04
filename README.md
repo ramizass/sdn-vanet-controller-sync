@@ -7,8 +7,7 @@ synchronization interval under varying vehicular mobility.
 
 ## System Architecture
 
-<img width="1497" height="998" alt="Diagram Tesis (4)" src="https://github.com/user-attachments/assets/10fdc8ac-9cfb-4493-b1e6-74d83ec95d3e" />
-
+![Three-Layer SDN-VANET System Architecture with CR-DDQN Synchronization Agent](docs/architecture.png)
 
 The system is organized into three layers. The **Application Layer** hosts the CR-DDQN
 module: it collects a ten-dimensional state vector via REST API, passes it through shared

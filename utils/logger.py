@@ -34,7 +34,9 @@ class SimulationLogger:
                 "mig_fail,"
                 "failure_rate,"
                 "vehicles,"
-                "staleness\n"
+                "staleness,"
+                "avg_speed,"
+                "pred_handover\n"
             )
 
     def log(

@@ -22,7 +22,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import (
-    ALPHA, BETA, KAPPA, MIG_INTENSITY, MIG_EXPONENT, ACTION_SPACE,
+    ALPHA, BETA, KAPPA, MIG_INTENSITY, MIG_EXPONENT, ACTION_SPACE, mu_mig_model,
+    SCENARIO_SPEED_LOW, SCENARIO_SPEED_HIGH,
     STATE_SIZE, ACTION_SIZE, MAX_STEPS,
 )
 from metrics.cost import compute_migration_cost, compute_joint_cost
@@ -39,9 +40,10 @@ from env.sdn_env import SDNVANETEnv
 # stale speeds would silently score checkpoints against a traffic regime the
 # agent will never actually see post-revision.
 SCENARIOS = [
-    (50, 3.5, "50-low"),  (50, 7.0, "50-high"),
-    (100, 3.5, "100-low"), (100, 7.0, "100-high"),
-    (150, 3.5, "150-low"), (150, 7.0, "150-high"),
+    # [v2] measured mean speeds instead of the midpoints of the speed ranges
+    (50, SCENARIO_SPEED_LOW, "50-low"),  (50, SCENARIO_SPEED_HIGH, "50-high"),
+    (100, SCENARIO_SPEED_LOW, "100-low"), (100, SCENARIO_SPEED_HIGH, "100-high"),
+    (150, SCENARIO_SPEED_LOW, "150-low"), (150, SCENARIO_SPEED_HIGH, "150-high"),
 ]
 
 # Health thresholds
@@ -75,7 +77,7 @@ def mc_cost(density, speed, tau, steps=500, episodes=30, seed=0, risk_lambda=1.0
     rng = np.random.default_rng(seed)
     import random as _r
     _r.seed(seed)
-    mu = MIG_INTENSITY * ((density / 100.0) ** MIG_EXPONENT)  # recalibrated 2026-07-08
+    mu = mu_mig_model(density, speed)  # [v2]  # recalibrated 2026-07-08
     totals = []
     for _ in range(episodes):
         tot = 0.0
@@ -115,7 +117,7 @@ def build_mc_table(risk_lambda=1.0):
         table[name] = row
         best = min(row, key=row.get)
         taustar = (ALPHA / (risk_lambda * BETA *
-                   (MIG_INTENSITY * ((d / 100.0) ** MIG_EXPONENT)) *
+                   mu_mig_model(d, s) *
                    KAPPA)) ** 0.5
         print(f"{name:10} | " + " ".join(f"{row[t]:.3f}" for t in ACTION_SPACE) +
               f" | tau={best} (tau*~{taustar:.1f})")

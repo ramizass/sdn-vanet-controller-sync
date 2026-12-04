@@ -817,14 +817,14 @@ TAU_PLACEMENT = 10
 # Requirement). Values kept at the fit's own precision (not hand-rounded
 # further) since a 2-seed fit does not warrant deciding "extra" digits are
 # noise beyond what the regression itself reports.
-MIG_INTENSITY = 1.02409
+MIG_INTENSITY = 0.49876   # [v2] refit 2026-11-11, see bottom of file
 
 # Power-law exponent for mu_mig(n) = MIG_INTENSITY * (n/100)^MIG_EXPONENT.
 # Single named constant (added 2026-07-22 refactor) read by env/sdn_env.py,
 # policies/{dqn,ddqn,crddqn,xgb,ensemble}_policy.py, utils/policy_audit.py,
 # and train_xgb.py -- changing it here changes it everywhere. See the
 # MIG_INTENSITY comment above for the fit and its caveats.
-MIG_EXPONENT = 1.336
+MIG_EXPONENT = 0.9911   # [v2] refit 2026-11-11
 
 # Normalisation bound for state feature [5] (migration_pressure).
 # Maximum mu_mig at n=150:
@@ -833,7 +833,7 @@ MIG_EXPONENT = 1.336
 # (Raised sharply from 0.21 -- that bound was fit to the old, wrong
 # (too-low) density and would clip almost every state now that mu_mig is
 # O(1) instead of O(0.1).)
-MU_MIG_MAX = 2.0
+MU_MIG_MAX = 1.197   # [v2] mu_mig_model(150, SPEED_MAX_TRAIN)
 
 # Normalisation bound for state feature [6] (migration_count, cumulative
 # migration events so far this episode). ADDED 2026-07-28 as part of the
@@ -867,8 +867,8 @@ MIGRATION_COUNT_MAX = 1000
 # and every policy's state-vector construction -- changing this value
 # changes the normalisation scale everywhere s3 is read, so it must stay
 # in sync with SPEED_CONFIG above.
-SPEED_MIN_TRAIN = 2
-SPEED_MAX_TRAIN = 10
+SPEED_MIN_TRAIN = 1.5   # [v2] covers measured mean speeds 2.46-5.98 m/s
+SPEED_MAX_TRAIN = 8.0
 
 # =========================
 # RESEARCH VALIDATION
@@ -904,3 +904,69 @@ SPEED_MAX_TRAIN = 10
 # is separate from this constant and still provides robustness evidence for
 # which CHECKPOINT was picked -- it does not substitute for a larger NUM_RUNS.
 NUM_RUNS = 2
+
+# =========================
+# [v2 2026-11-11] RE-RUN SETTINGS
+# =========================
+# Policy query period in the SUMO evaluation, aligned with training (one
+# decision per step in env/sdn_env.py).
+DECISION_PERIOD = 1
+
+# [v2 2026-11-11] Migration-intensity model refit on the corrected SUMO
+# pipeline (persistent vehicle->station mapping, dedicated mobility RNG,
+# measured speeds), static tau=5, densities 25-150, speed ranges
+# (2,5)/(3.5,7)/(5,9), calibration seeds 100-102 (disjoint from the
+# evaluation seeds 0-9). Least-squares fit in log space of
+#   mu_mig(n, v) = MIG_INTENSITY * (n/100)^MIG_EXPONENT * (v/MIG_SPEED_REF)^MIG_SPEED_EXPONENT
+# where v is the MEASURED mean vehicle speed (m/s).
+MIG_SPEED_REF = 5.0
+MIG_SPEED_EXPONENT = 1.0079
+
+def mu_mig_model(n, v):
+    return MIG_INTENSITY * (max(n, 0.0) / 100.0) ** MIG_EXPONENT * \
+        (max(v, 0.1) / MIG_SPEED_REF) ** MIG_SPEED_EXPONENT
+
+# [v2] State feature [4] (predicted handover rate) in the synthetic training
+# environment, refit to the value main.py actually computes in SUMO (share of
+# vehicles whose dead-reckoned position 3 s ahead lies in the other
+# controller's domain): mean = HO_A0 + HO_A1*v + HO_A2*(n/100), per-step
+# Gaussian residual sd HO_SD. The thesis used a speed/density heuristic
+# (0.6*v/v_max + 0.4*n/150, typically 0.3-0.9) that was an order of
+# magnitude larger than the evaluated feature (~0.06).
+HO_A0, HO_A1, HO_A2, HO_SD = 0.05359, 0.00179, -0.00061, 0.0406
+
+# [v2] Measured mean speeds of the evaluation scenarios (calibration runs)
+SCENARIO_SPEED_LOW = 2.57
+SCENARIO_SPEED_HIGH = 5.82
+
+# =====================================================================
+# [v3 2026-11-11] STALENESS-AWARE, EVENT-BASED SYNCHRONISATION MODEL
+# =====================================================================
+# (1) Each step the policy outputs tau_t in ACTION_SPACE; a synchronisation
+#     is executed at the end of step t iff age_t = t - t_last_sync >= tau_t.
+#     Cost ALPHA is charged per synchronisation event (for a periodic
+#     policy the long-run average is ALPHA/tau, as in the thesis).
+# (2) A migration at step t fails with probability
+#     min(1, P0 + KAPPA * age_t), age_t = t - t_last_sync >= 1, i.e. the
+#     age of the state replica held by the target controller, instead of
+#     P0 + KAPPA * tau (which made failure independent of WHEN the last
+#     synchronisation happened).
+# (3) State feature [2] = age_t (was: current interval); feature [4] =
+#     number of controller-changing migrations predicted within the next
+#     PRED_HORIZON steps by dead reckoning + the AP association rule.
+# ALPHA, BETA, P0, KAPPA and ACTION_SPACE are unchanged.
+PRED_HORIZON = 2          # steps (1 step = 1 s)
+PRED_NORM = 5.0           # feature [4] = min(pred, PRED_NORM) / PRED_NORM
+AGE_NORM = 15.0           # feature [2] = min(age, AGE_NORM) / AGE_NORM
+# Predictor accuracy used by the synthetic training environment, fitted on
+# SUMO calibration seeds 100-102 (see calib_v3 in the rerun notes):
+#   pred_t ~ Binomial(m_{t+1} + ... + m_{t+H}, PRED_RECALL) + Poisson(PRED_FP0 + PRED_FP1 * n/100)
+PRED_RECALL = 0.949       # fitted, 27 calibration runs (seeds 100-102)
+PRED_FP0 = 0.0           # fitted intercept -0.0005, set to 0
+PRED_FP1 = 0.0542
+# Regime-switching traffic process of the training environment (replaces
+# the +/-10 vehicles and +/-2 m/s per-step random walk).
+REGIME_SWITCH_P = 0.01    # per-step probability of a new (n*, v*) target
+REGIME_RELAX = 0.05       # first-order approach rate towards the target
+DENSITY_NOISE_SD = 1.0    # vehicles per step
+SPEED_NOISE_SD = 0.05     # m/s per step

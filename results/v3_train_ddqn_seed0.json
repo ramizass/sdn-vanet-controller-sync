@@ -1,0 +1,8 @@
+{
+ "tag": "ddqn",
+ "seed": 0,
+ "lambda": 1.0,
+ "best_val_regret": -15.105142161492337,
+ "final_regret": -14.790183189992112,
+ "minutes": 55.55104712247849
+}

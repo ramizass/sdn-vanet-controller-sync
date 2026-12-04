@@ -14,7 +14,10 @@ from simulation.traci_manager import (
     set_vehicle_speeds,
     reset_speed_assignment,
     maintain_vehicle_density,
-    reset_density_maintenance
+    reset_density_maintenance,
+    mean_speed,
+    seed_mobility,
+    reset_station_mapping
 )
 
 from simulation.synchronization import (
@@ -103,7 +106,10 @@ def run_simulation(net, stations, policy, label, min_speed, max_speed, target_de
 
         set_vehicle_speeds(veh_ids, min_speed, max_speed)
 
-        avg_speed = (min_speed + max_speed) / 2
+        # [v2 2026-11-11] measured mean speed of the active vehicles (the
+        # thesis version used the midpoint of the configured speed range,
+        # which is not what the vehicles actually drive in SUMO).
+        avg_speed = mean_speed(veh_ids)
 
         # =========================
         # STALENESS CALCULATION (DIAGNOSTIC ONLY)
@@ -162,7 +168,11 @@ def run_simulation(net, stations, policy, label, min_speed, max_speed, target_de
         else:
 
             # tau-based placement decision
-            if step % TAU_PLACEMENT == 0:
+            # [v2 2026-11-11] decision epoch aligned with training: the agents
+            # are trained with one decision per step (env/sdn_env.py), so they
+            # are also queried every DECISION_PERIOD (=1) step here. The thesis
+            # version queried them every TAU_PLACEMENT (=10) steps.
+            if step % DECISION_PERIOD == 0:
 
                 if isinstance(policy, (DQNPolicy, XGBPolicy, CRDDQNPolicy)):
 
@@ -363,7 +373,9 @@ def run_simulation(net, stations, policy, label, min_speed, max_speed, target_de
             f"{migration_fail},"
             f"{failure_rate:.4f},"
             f"{len(veh_ids)},"
-            f"{staleness_log:.4f}\n"
+            f"{staleness_log:.4f},"
+            f"{avg_speed:.4f},"
+            f"{predicted_handover_rate:.5f}\n"
         )
 
         print(

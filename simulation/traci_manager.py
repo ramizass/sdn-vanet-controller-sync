@@ -6,6 +6,17 @@ from mininet.log import info
 
 from simulation.sumo.generate_routes import build_route_pool
 
+# [v2 2026-11-11] Dedicated RNG for mobility (route pool, vehicle injection,
+# per-driver max speed). Previously these drew from the global `random`
+# module, which the RL agents also consume (epsilon test in select_action)
+# and which the failure model consumes, so the traffic realisation depended
+# on the evaluated policy. With a dedicated stream every policy evaluated
+# under the same run_id sees an identical mobility trace.
+MOB_RNG = random.Random()
+
+def seed_mobility(seed):
+    MOB_RNG.seed(seed)
+
 
 def start_sumo(num_vehicles=100, seed=None, collision_output=None):
     """
@@ -165,7 +176,7 @@ def _register_route_pool():
     generate_routes.py) and register each with TraCI once, returning the
     list of registered route IDs. Cached per-run by maintain_vehicle_density.
     """
-    c1_local, c2_local, cross1, cross2 = build_route_pool(random)
+    c1_local, c2_local, cross1, cross2 = build_route_pool(MOB_RNG)
     combined = c1_local + c2_local + cross1 + cross2
     ids = []
     for i, edges in enumerate(combined):
@@ -234,7 +245,7 @@ def maintain_vehicle_density(target_density):
 
     n_spawn = min(shortfall, MAX_SPAWN_PER_STEP)
     for _ in range(n_spawn):
-        route_id = random.choice(_route_pool_ids)
+        route_id = MOB_RNG.choice(_route_pool_ids)
         veh_id = f"dyn{_next_spawn_id[0]}"
         _next_spawn_id[0] += 1
         try:
@@ -250,25 +261,52 @@ def maintain_vehicle_density(target_density):
 def update_positions(
     stations
 ):
+    """[v2 2026-11-11] Persistent vehicle->station mapping.
 
+    The thesis version mapped stations[i] to the i-th entry of
+    traci.vehicle.getIDList() every step. Whenever a vehicle left the
+    network the list shifted, so stations (and their sticky AP
+    associations) were silently handed over to different vehicles, which
+    could register spurious AP/controller changes. Here a vehicle keeps
+    the same station for its whole trip; a released station is
+    disassociated before it is reused.
+    """
     veh_ids = traci.vehicle.getIDList()
-
+    active = set(veh_ids)
+    for vid in list(_veh_station):
+        if vid not in active:
+            sta = _veh_station.pop(vid)
+            for intf in sta.wintfs.values():
+                intf.associatedTo = None
+            _free_stations.append(sta)
     vehicle_map = {}
-
-    for i, vid in enumerate(veh_ids):
-
-        if i >= len(stations):
-            break
-
+    for vid in veh_ids:
+        sta = _veh_station.get(vid)
+        if sta is None:
+            if not _free_stations:
+                continue
+            sta = _free_stations.pop(0)
+            _veh_station[vid] = sta
         x, y = traci.vehicle.getPosition(vid)
-
-        stations[i].setPosition(
-            f"{x},{y},0"
-        )
-
-        vehicle_map[vid] = stations[i]
-
+        sta.setPosition(f"{x},{y},0")
+        vehicle_map[vid] = sta
     return veh_ids, vehicle_map
+
+
+_veh_station = {}
+_free_stations = []
+
+
+def reset_station_mapping(stations):
+    _veh_station.clear()
+    _free_stations[:] = list(stations)
+
+
+def mean_speed(veh_ids):
+    """[v2] Measured mean instantaneous speed (m/s) of active vehicles."""
+    if not veh_ids:
+        return 0.0
+    return sum(traci.vehicle.getSpeed(v) for v in veh_ids) / len(veh_ids)
 
 
 # Tracks which vehicle IDs have already had a per-driver max speed assigned
@@ -336,7 +374,7 @@ def set_vehicle_speeds(
         if vid in _speed_assigned:
             continue
 
-        speed = random.uniform(
+        speed = MOB_RNG.uniform(
             min_speed,
             max_speed
         )
@@ -362,12 +400,15 @@ def predict_future_position(
 
     rad = math.radians(angle)
 
+    # [v2 2026-11-11] SUMO reports heading in degrees clockwise from north,
+    # so the east (x) component is sin(angle) and the north (y) component
+    # is cos(angle). The thesis version had them swapped.
     future_x = (
-        x + speed * math.cos(rad) * delta_t
+        x + speed * math.sin(rad) * delta_t
     )
 
     future_y = (
-        y + speed * math.sin(rad) * delta_t
+        y + speed * math.cos(rad) * delta_t
     )
 
     return future_x, future_y

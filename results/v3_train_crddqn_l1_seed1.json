@@ -1,0 +1,8 @@
+{
+ "tag": "crddqn_l1",
+ "seed": 1,
+ "lambda": 1.0,
+ "best_val_regret": -14.393722787920874,
+ "final_regret": -14.16263914679448,
+ "minutes": 58.3342839161555
+}

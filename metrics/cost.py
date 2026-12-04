@@ -3,6 +3,15 @@
 import random
 from config import *
 
+# [v2 2026-11-11] Dedicated RNG for migration-failure draws so that they do
+# not interleave with the mobility stream. In evaluation it is seeded per
+# run_id, so the k-th migration of a run uses the same uniform draw under
+# every policy (common random numbers for paired comparison).
+FAIL_RNG = random.Random()
+
+def seed_failures(seed):
+    FAIL_RNG.seed(seed)
+
 
 def compute_joint_cost(tau, n_fail, risk_lambda=1.0):
     """
@@ -81,13 +90,13 @@ def compute_migration_cost(avg_speed, staleness):
     """
     speed_factor = avg_speed / 10
     fail_prob    = min(1.0, P0 + KAPPA * staleness)
-    success      = (random.random() > fail_prob)
+    success      = (FAIL_RNG.random() > fail_prob)
 
     if success:
-        delay = random.uniform(0.05, 0.2)
+        delay = FAIL_RNG.uniform(0.05, 0.2)
         cost  = delay
     else:
-        delay = random.uniform(0.5, 1.5)
+        delay = FAIL_RNG.uniform(0.5, 1.5)
         cost  = LAMBDA_PENALTY * delay
 
     cost *= speed_factor

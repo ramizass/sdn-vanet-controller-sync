@@ -1,7 +1,0 @@
-job,seed,50-low,50-high,100-low,100-high,150-low,150-high,worst,diversity,verdict
-dqn,0,8.6,7.4,13.5,8.3,15.8,7.5,15.8,2/6,TIDAK SEHAT
-dqn,1,12.3,9.5,9.5,9.7,6.9,11.4,12.3,3/6,SEHAT
-dqn,2,10.3,10.5,1.0,1.5,4.8,5.1,10.5,1/6,SEHAT
-
-best_seed,job,seed,worst_regret,diversity,note,src_model,dst_model
-best_seed,dqn,2,10.5,1/6,"diversity=1/6, worst regret 10.5% <= 15% ceiling (2/3 seeds SEHAT)",models/dqn_seed2.pth,models/dqn_model.pth
