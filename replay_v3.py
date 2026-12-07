@@ -22,7 +22,7 @@ def load_trace(path):
                 m=[int(r['n_mig']) for r in rows], pred=[int(r['pred']) for r in rows])
 
 
-def replay(trace, run_id, policy, lam_eval=1.0, keep_steps=False):
+def replay(trace, run_id, policy, lam_eval=1.0, keep_steps=False, fail_model=None):
     rng = random.Random(100000 + run_id)
     last_sync = 0
     mig_events = mig_fail = 0
@@ -38,7 +38,7 @@ def replay(trace, run_id, policy, lam_eval=1.0, keep_steps=False):
     for t in range(T):
         n, v, m, pred = trace['n'][t], trace['v'][t], trace['m'][t], trace['pred'][t]
         age = t - last_sync
-        p = min(1.0, P0 + KAPPA * age)
+        p = p_fail(age, fail_model)   # [exp] linear by default = v3 model
         fails = 0
         for _ in range(m):
             if not (rng.random() > p):

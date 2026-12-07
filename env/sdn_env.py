@@ -120,8 +120,8 @@ class SDNVANETEnv:
         m = int(self.future.popleft())
         self.future.append(int(self.rng_mig.poisson(self._mu())))
         age = self.current_step - self.last_sync
-        p_fail = min(1.0, P0 + KAPPA * age)
-        fails = int(np.sum(self.rng_fail.random(m) < p_fail)) if m else 0
+        pf = p_fail(age)   # [exp] config.p_fail (FAIL_MODEL-aware; linear = v3 model)
+        fails = int(np.sum(self.rng_fail.random(m) < pf)) if m else 0
         if m:
             self.migration_events += m
             self.migration_fail += fails

@@ -970,3 +970,50 @@ REGIME_SWITCH_P = 0.01    # per-step probability of a new (n*, v*) target
 REGIME_RELAX = 0.05       # first-order approach rate towards the target
 DENSITY_NOISE_SD = 1.0    # vehicles per step
 SPEED_NOISE_SD = 0.05     # m/s per step
+
+
+# =====================================================================
+# [exp 2026-12] FAILURE-MODEL VARIANTS (sensitivity study, review R20/R21)
+# =====================================================================
+# The v3 model makes a migration fail with probability
+#     p(age) = min(1, P0 + KAPPA * age),  age = steps since the last sync.
+# This shape is a modelling assumption, so the sensitivity study re-runs
+# the comparison under alternative shapes. Every alternative is anchored to
+# the linear model at age = 7 steps (p = 0.54), so the models differ in how
+# staleness hurts, not in the overall failure level:
+#   linear     : P0 + KAPPA*age                       (default, the v3 model)
+#   convex     : P0 + (KAPPA/7)*age^2                 (little harm at first, then steep)
+#   concave    : P0 + KAPPA*sqrt(7)*sqrt(age)         (most harm right after a sync)
+#   logistic   : 1 / (1 + exp(-(age - A50)/S)), A50 = (0.5-P0)/KAPPA, S = 1/(4*KAPPA)
+#                (same slope as linear at p = 0.5, saturates smoothly)
+#   linear_k0.035 / linear_k0.14 : linear with half / double KAPPA
+# Select with the environment variable FAIL_MODEL (default "linear"); the
+# training environment (env/sdn_env.py) and the trace replay
+# (replay_v3.py) both call p_fail(), so they always use the same model.
+import math as _math
+import os as _os
+
+FAIL_MODEL = _os.environ.get("FAIL_MODEL", "linear")
+FAIL_MODELS = ("linear", "convex", "concave", "logistic", "linear_k0.035", "linear_k0.14")
+_FAIL_ANCHOR_AGE = 7.0
+
+
+def p_fail(age, model=None):
+    """Migration-failure probability for a replica that is `age` steps old."""
+    m = FAIL_MODEL if model is None else model
+    if m == "linear":
+        return min(1.0, P0 + KAPPA * age)          # identical to the v3 expression
+    if m == "convex":
+        return min(1.0, P0 + (KAPPA / _FAIL_ANCHOR_AGE) * age * age)
+    if m == "concave":
+        return min(1.0, P0 + KAPPA * _math.sqrt(_FAIL_ANCHOR_AGE) * _math.sqrt(age))
+    if m == "logistic":
+        a50, s = (0.5 - P0) / KAPPA, 1.0 / (4.0 * KAPPA)
+        return 1.0 / (1.0 + _math.exp(-(age - a50) / s))
+    if m.startswith("linear_k"):
+        return min(1.0, P0 + float(m[len("linear_k"):]) * age)
+    raise ValueError(f"unknown FAIL_MODEL {m!r}; choose from {FAIL_MODELS}")
+
+
+if FAIL_MODEL not in FAIL_MODELS:
+    raise ValueError(f"unknown FAIL_MODEL {FAIL_MODEL!r}; choose from {FAIL_MODELS}")

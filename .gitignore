@@ -18,3 +18,9 @@ Thumbs.db
 # Editor/IDE
 .vscode/
 .idea/
+
+# [exp] runtime output
+logs/
+results/collisions/
+results/verify_*
+results/*_pred.json.tmp
