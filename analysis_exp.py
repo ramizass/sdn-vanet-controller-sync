@@ -130,6 +130,35 @@ def main_table(avg, seeds, fm, fams, title):
         say(f'| {sc} | ' + ' | '.join(cells) + ' |')
 
 
+def lam_sweep(avg, seeds):
+    """Retrained CR-DDQN at each lambda vs. the lambda=1 model re-weighted at inference."""
+    lin = avg[avg.fail_model == 'linear']
+    pts = []
+    for lam in (0.5, 1.0, 1.5, 2.0, 3.0):
+        for kind, fam in (('retrained', f'crddqn_l{lam:g}'),
+                          ('inference', 'crddqn_l1' if lam == 1.0 else f'crddqn_l1@infer{lam:g}')):
+            if have(avg, 'linear', fam):
+                pts.append((lam, kind, fam))
+    if len(pts) < 3:
+        return
+    say('\n### Lambda sweep: retrained vs. re-weighted at inference (mean over the 9 scenarios)\n')
+    say('J_lam = sync term + lam x failure term, the objective each policy targets. '
+        'Inference rows use the lambda = 1 checkpoints (5 seeds) with Q_cost + lam*Q_risk.\n')
+    say('| lambda | policy | failure ratio % | syncs per step | J (lambda=1) | J_lambda |')
+    say('|---|---|---|---|---|---|')
+    for lam, kind, fam in pts:
+        r = lin[lin.family == fam]
+        jl = (r.sync_term + lam * r.fail_term).mean()
+        say(f'| {lam:g} | {kind} ({fam}) | {100 * r.FR.mean():.1f} | {r.sync_rate.mean():.3f} | {r.J.mean():.4f} | {jl:.4f} |')
+    for lam in (0.5, 2.0):
+        a, b = f'crddqn_l1@infer{lam:g}', f'crddqn_l{lam:g}'
+        if have(avg, 'linear', a) and have(avg, 'linear', b):
+            col = f'J{lam:g}'
+            lin_ = avg.copy(); lin_[col] = lin_.sync_term + lam * lin_.fail_term
+            compare_section(lin_, 'linear', [(a, b)], col=col,
+                            title=f'Objective J(lambda = {lam:g}): inference-time vs. retrained')
+
+
 def seed_spread(df_raw, fm, fams):
     say('\n### Seed variability (linear model)\n')
     say('Range of the per-seed mean J over the 90 runs (max − min, % of the family mean).\n')
@@ -174,6 +203,8 @@ def main():
     compare_section(avg, 'linear', [('crddqn_l1.5', 'ddqn_l1.5'), ('crddqn_l1@infer1.5', 'crddqn_l1.5'),
                                     ('crddqn_l1@infer1.5', 'ddqn_l1.5')],
                     col='J15', title='Weighted objective J(lambda = 1.5)')
+
+    lam_sweep(avg, seeds)
 
     say('\n## 4. Failure-model sensitivity')
     for fm in sorted(avg.fail_model.unique()):
