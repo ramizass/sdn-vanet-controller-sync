@@ -1,0 +1,11 @@
+{
+ "tag": "ddqn_l1.5",
+ "variant": "ddqn",
+ "seed": 2,
+ "lambda": 1.5,
+ "fail_model": "linear",
+ "dual": false,
+ "best_val_regret": -16.756915852815204,
+ "final_regret": -15.673906756122895,
+ "minutes": 114.18815072774888
+}

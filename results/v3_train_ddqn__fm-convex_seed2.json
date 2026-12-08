@@ -1,0 +1,11 @@
+{
+ "tag": "ddqn__fm-convex",
+ "variant": "ddqn",
+ "seed": 2,
+ "lambda": 1.0,
+ "fail_model": "convex",
+ "dual": false,
+ "best_val_regret": -21.430411022523568,
+ "final_regret": -19.333656879414995,
+ "minutes": 89.37053661346435
+}

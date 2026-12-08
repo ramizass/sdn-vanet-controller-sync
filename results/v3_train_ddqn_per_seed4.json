@@ -1,0 +1,11 @@
+{
+ "tag": "ddqn_per",
+ "variant": "ddqn_per",
+ "seed": 4,
+ "lambda": 1.0,
+ "fail_model": "linear",
+ "dual": false,
+ "best_val_regret": -15.294346902964348,
+ "final_regret": -14.759715654652112,
+ "minutes": 106.9319360335668
+}

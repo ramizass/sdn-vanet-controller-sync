@@ -1,0 +1,11 @@
+{
+ "tag": "ddqn__fm-concave",
+ "variant": "ddqn",
+ "seed": 1,
+ "lambda": 1.0,
+ "fail_model": "concave",
+ "dual": false,
+ "best_val_regret": -8.433095897855818,
+ "final_regret": -9.093950952719666,
+ "minutes": 91.7387839237849
+}

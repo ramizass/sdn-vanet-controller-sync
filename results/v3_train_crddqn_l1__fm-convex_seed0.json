@@ -1,0 +1,11 @@
+{
+ "tag": "crddqn_l1__fm-convex",
+ "variant": "crddqn",
+ "seed": 0,
+ "lambda": 1.0,
+ "fail_model": "convex",
+ "dual": true,
+ "best_val_regret": -19.565086521219275,
+ "final_regret": -19.2965387303722,
+ "minutes": 116.34255512952805
+}

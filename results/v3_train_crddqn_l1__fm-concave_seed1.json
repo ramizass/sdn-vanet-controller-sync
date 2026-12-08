@@ -1,0 +1,11 @@
+{
+ "tag": "crddqn_l1__fm-concave",
+ "variant": "crddqn",
+ "seed": 1,
+ "lambda": 1.0,
+ "fail_model": "concave",
+ "dual": true,
+ "best_val_regret": -7.843874653773891,
+ "final_regret": -8.394360667814858,
+ "minutes": 99.50893449783325
+}

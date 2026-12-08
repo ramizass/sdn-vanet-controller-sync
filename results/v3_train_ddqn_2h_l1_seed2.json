@@ -1,0 +1,11 @@
+{
+ "tag": "ddqn_2h_l1",
+ "variant": "ddqn_2h",
+ "seed": 2,
+ "lambda": 1.0,
+ "fail_model": "linear",
+ "dual": true,
+ "best_val_regret": -14.615055069753561,
+ "final_regret": -14.791233010092242,
+ "minutes": 120.03907846609751
+}
