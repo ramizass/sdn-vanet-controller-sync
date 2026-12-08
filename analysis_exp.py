@@ -147,7 +147,7 @@ def main():
     avg, seeds = load()
     raw = pd.read_csv('results/exp_eval_runs.csv')
     say('# Revision experiments: results report\n')
-    say(f'Source: results/exp_eval_runs.csv. Failure models present: {sorted(avg.fail_model.unique())}.')
+    say('Source: results/exp_eval_runs.csv. Failure models present: ' + ', '.join(sorted(avg.fail_model.unique())) + '.')
 
     say('\n## 1. Main comparison (linear failure model)')
     main_table(avg, seeds, 'linear',
@@ -169,9 +169,10 @@ def main():
                'Operating points (J at lambda = 1; failure ratio / syncs per step)')
     compare_section(avg, 'linear', [('crddqn_l1.5', 'crddqn_l1'), ('ddqn_l1.5', 'ddqn'),
                                     ('crddqn_l1@infer1.5', 'crddqn_l1'), ('crddqn_l1.5', 'ddqn_l1.5'),
-                                    ('crddqn_l1@infer1.5', 'crddqn_l1.5')],
+                                    ('crddqn_l1@infer1.5', 'crddqn_l1.5'), ('crddqn_l1@infer1.5', 'ddqn_l1.5')],
                     col='FR', title='Failure ratio: retrained vs. scalar vs. inference-time lambda')
-    compare_section(avg, 'linear', [('crddqn_l1.5', 'ddqn_l1.5'), ('crddqn_l1@infer1.5', 'crddqn_l1.5')],
+    compare_section(avg, 'linear', [('crddqn_l1.5', 'ddqn_l1.5'), ('crddqn_l1@infer1.5', 'crddqn_l1.5'),
+                                    ('crddqn_l1@infer1.5', 'ddqn_l1.5')],
                     col='J15', title='Weighted objective J(lambda = 1.5)')
 
     say('\n## 4. Failure-model sensitivity')
