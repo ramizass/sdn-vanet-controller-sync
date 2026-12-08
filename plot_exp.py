@@ -79,3 +79,31 @@ ax.set_ylabel('Joint cost vs. best fixed\ninterval (%, mean of 9 scenarios)')
 ax.grid(axis='y', alpha=0.3, lw=0.4); ax.legend(frameon=False, ncol=3, loc='lower center', bbox_to_anchor=(0.5, 1.0))
 fig.savefig(f'{OUT}/fig_exp_failmodels.png'); fig.savefig(f'{OUT}/fig_exp_failmodels.pdf'); plt.close(fig)
 print('wrote', OUT)
+
+# ---- main comparison: joint cost relative to the best fixed interval, per scenario, 95% bootstrap CI
+lin = df[df.fail_model == 'linear']
+avg = lin.groupby(['family', 'scenario', 'run']).J.mean()
+st = lin[lin.family.str.match(r'^static\d+$')].groupby(['scenario', 'family']).J.mean()
+best_fam = st.groupby('scenario').idxmin()
+rng = np.random.default_rng(7)
+fams = (('xgb', 'XGBoost', '#E69F00', '///'), ('rule', 'Predictive rule', '#999999', ''),
+        ('crddqn_l1', 'CR-DDQN (λ=1)', '#D55E00', '...'))
+fig, ax = plt.subplots(figsize=(7.16, 2.4))
+w = 0.26
+labels = ['50-low', '50-high', '100-low', '100-high', '150-low', '150-high', 'D1', 'D2', 'D3']
+for i, (fam, lab, c, h) in enumerate(fams):
+    m, lo, hi = [], [], []
+    for sc in SC:
+        b = avg.loc[best_fam[sc][1], sc].to_numpy(); x = avg.loc[fam, sc].to_numpy()
+        rel = 100 * (x.mean() - b.mean()) / b.mean()
+        idx = rng.integers(0, len(x), (5000, len(x)))
+        boot = 100 * (x[idx].mean(1) - b[idx].mean(1)) / b[idx].mean(1)
+        m.append(rel); lo.append(rel - np.percentile(boot, 2.5)); hi.append(np.percentile(boot, 97.5) - rel)
+    ax.bar(np.arange(9) + (i - 1) * w, m, w, yerr=[lo, hi], label=lab, color=c, hatch=h, edgecolor='k', lw=0.4,
+           error_kw=dict(lw=0.6, capsize=1.5))
+ax.axhline(0, color='k', lw=0.5)
+ax.set_xticks(np.arange(9)); ax.set_xticklabels(labels)
+ax.set_ylabel('Joint cost vs. best fixed\ninterval (%)')
+ax.grid(axis='y', alpha=0.3, lw=0.4); ax.legend(frameon=False, ncol=3, loc='lower center', bbox_to_anchor=(0.5, 1.0))
+fig.savefig(f'{OUT}/fig_exp_main.png'); fig.savefig(f'{OUT}/fig_exp_main.pdf'); plt.close(fig)
+print('wrote fig_exp_main')
