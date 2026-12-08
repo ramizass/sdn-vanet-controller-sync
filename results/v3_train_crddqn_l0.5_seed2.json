@@ -1,0 +1,11 @@
+{
+ "tag": "crddqn_l0.5",
+ "variant": "crddqn",
+ "seed": 2,
+ "lambda": 0.5,
+ "fail_model": "linear",
+ "dual": true,
+ "best_val_regret": -13.287258188271556,
+ "final_regret": -11.347824252774036,
+ "minutes": 117.32853538592657
+}
